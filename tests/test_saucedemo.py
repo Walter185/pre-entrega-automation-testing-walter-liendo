@@ -1,131 +1,81 @@
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+import json
+from pathlib import Path
 
-from utils.helpers import login
+import pytest
 
+from pages.saucedemo import (
+    CartPage,
+    CheckoutCompletePage,
+    CheckoutOverview,
+    CheckoutPage,
+    InventoryPage,
+    LoginPage,
+)
 
-def test_login_exitoso(driver):
-    """
-    Verifica que un usuario válido pueda iniciar sesión
-    y acceder correctamente al inventario.
-    """
-
-    login(driver)
-
-    assert "/inventory.html" in driver.current_url
-
-    titulo = driver.find_element(
-        By.CLASS_NAME,
-        "title"
-    ).text
-
-    assert titulo == "Products"
-
-    print("Test OK - Login exitoso")
-
-def test_catalogo(driver):
-    """
-    Verifica que el catálogo cargue correctamente,
-    que existan productos visibles y que los elementos
-    principales de la interfaz estén presentes.
-    """
-
-    login(driver)
-
-    titulo = driver.find_element(
-        By.CLASS_NAME,
-        "title"
-    ).text
-
-    assert titulo == "Products"
-
-    productos = driver.find_elements(
-        By.CLASS_NAME,
-        "inventory_item"
+DATOS = json.loads(
+    (Path(__file__).resolve().parents[1] / "data" / "usuarios.json").read_text(
+        encoding="utf-8"
     )
+)
 
-    assert len(productos) > 0
 
-    primer_producto = productos[0]
+@pytest.fixture
+def login(driver):
+    pagina = LoginPage(driver)
+    pagina.abrir()
+    return pagina
 
-    nombre = primer_producto.find_element(
-        By.CLASS_NAME,
-        "inventory_item_name"
-    ).text
 
-    precio = primer_producto.find_element(
-        By.CLASS_NAME,
-        "inventory_item_price"
-    ).text
+@pytest.fixture
+def inventario(login, driver):
+    login.iniciar_sesion(**DATOS["valido"])
+    return InventoryPage(driver)
 
-    menu = driver.find_element(
-        By.ID,
-        "react-burger-menu-btn"
-    )
 
-    filtro = driver.find_element(
-        By.CLASS_NAME,
-        "product_sort_container"
-    )
+@pytest.fixture
+def carrito_con_producto(inventario, driver):
+    nombre, _ = inventario.primer_producto()
+    inventario.agregar_primer_producto()
+    assert inventario.cantidad_carrito() == "1"
+    inventario.abrir_carrito()
+    return CartPage(driver), nombre
 
-    assert menu.is_displayed()
-    assert filtro.is_displayed()
 
-    print("Primer producto:", nombre)
-    print("Precio:", precio)
-    print("Test OK - Catálogo validado")
+def test_login_exitoso(inventario):
+    assert inventario.titulo() == "Products"
 
-def test_carrito(driver):
-    """
-    Verifica que se pueda agregar el primer producto al carrito
-    y que el producto aparezca correctamente dentro del mismo.
-    """
 
-    login(driver)
+@pytest.mark.parametrize("datos", DATOS["invalidos"], ids=lambda datos: datos["caso"])
+def test_login_rechazado(login, datos):
+    login.iniciar_sesion(datos["usuario"], datos["clave"])
+    assert login.mensaje_error() == datos["mensaje"]
 
-    productos = driver.find_elements(
-        By.CLASS_NAME,
-        "inventory_item"
-    )
 
-    assert len(productos) > 0
+def test_catalogo(inventario):
+    assert inventario.titulo() == "Products"
+    nombre, precio = inventario.primer_producto()
+    assert nombre
+    assert precio.startswith("$")
+    assert inventario.menu_visible()
+    assert inventario.filtro_visible()
 
-    primer_producto = productos[0]
 
-    nombre_producto = primer_producto.find_element(
-        By.CLASS_NAME,
-        "inventory_item_name"
-    ).text
+def test_carrito(carrito_con_producto):
+    carrito, nombre = carrito_con_producto
+    assert carrito.producto() == nombre
 
-    boton_agregar = primer_producto.find_element(
-        By.TAG_NAME,
-        "button"
-    )
 
-    boton_agregar.click()
+def test_quitar_producto(carrito_con_producto):
+    carrito, _ = carrito_con_producto
+    carrito.quitar_producto()
+    assert carrito.cantidad_productos() == 0
 
-    wait = WebDriverWait(driver, 10)
 
-    badge = wait.until(
-        EC.visibility_of_element_located(
-            (By.CLASS_NAME, "shopping_cart_badge")
-        )
-    )
-
-    assert badge.text == "1"
-
-    driver.find_element(
-        By.CLASS_NAME,
-        "shopping_cart_link"
-    ).click()
-
-    producto_carrito = wait.until(
-        EC.visibility_of_element_located(
-            (By.CLASS_NAME, "inventory_item_name")
-        )
-    )
-
-    assert producto_carrito.text == nombre_producto
-
-    print("Test OK - Producto agregado al carrito")
+def test_checkout(carrito_con_producto, driver):
+    carrito, nombre = carrito_con_producto
+    carrito.iniciar_checkout()
+    CheckoutPage(driver).completar_datos(**DATOS["checkout"])
+    resumen = CheckoutOverview(driver)
+    assert resumen.producto() == nombre
+    resumen.finalizar_compra()
+    assert CheckoutCompletePage(driver).confirmacion() == "Thank you for your order!"

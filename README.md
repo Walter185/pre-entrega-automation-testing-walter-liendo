@@ -1,150 +1,45 @@
-# Proyecto de Automatización QA - Walter Liendo
+# Trabajo Final Integrador de Automatización QA
 
-## Descripción
+El proyecto amplía la pre-entrega de SauceDemo y cubre la consigna de la Clase 15. Usa Python, Pytest, Selenium WebDriver, Requests y pytest-html. El historial del desarrollo se conserva en Git.
 
-Proyecto de pre-entrega del curso de Automatización QA.
+## Casos automatizados
 
-El objetivo es automatizar pruebas funcionales sobre el sitio SauceDemo utilizando Python, Selenium WebDriver y Pytest.
+| Suite | Cobertura |
+| --- | --- |
+| SauceDemo | Login válido, contraseña incorrecta, usuario bloqueado, catálogo, alta y baja de producto en el carrito y compra completa |
+| JSONPlaceholder | GET de un post existente, GET de un post inexistente, POST de creación y DELETE |
 
-Se validan los siguientes flujos:
+Los dos casos de login rechazado usan parametrización de Pytest y datos de `data/usuarios.json`. JSONPlaceholder simula la creación y eliminación de registros. Cada prueba de API se ejecuta de forma independiente.
 
-- Inicio de sesión con credenciales válidas.
-- Visualización del catálogo de productos.
-- Validación de elementos principales de la interfaz.
-- Obtención del nombre y precio del primer producto.
-- Agregado de un producto al carrito.
-- Validación del contador del carrito.
-- Verificación del producto dentro del carrito.
+## Estructura
 
-## Tecnologías utilizadas
+- `pages/` contiene las clases Page Object de SauceDemo.
+- `tests/` contiene las aserciones de UI y API.
+- `data/` contiene las credenciales públicas de demostración y los datos ficticios de checkout.
+- `utils/posts_service.py` encapsula las operaciones HTTP.
+- `conftest.py` administra el navegador y adjunta capturas cuando una prueba falla.
+- `pytest.ini` configura el reporte HTML y el log.
 
-- Python 3
-- Selenium WebDriver
-- Pytest
-- WebDriver Manager
-- Pytest HTML
-- Git
-- GitHub
+## Instalación y ejecución
 
-## Sitio utilizado
+Se necesita Python 3, Chrome instalado y acceso a SauceDemo y JSONPlaceholder. Por defecto, WebDriver Manager obtiene el controlador de Chrome. Si ya tenés un controlador compatible, podés indicar su ruta con la variable de entorno `CHROMEDRIVER`.
 
-https://www.saucedemo.com/
-
-## Credenciales de prueba
-
-Usuario:
-
-```text
-standard_user
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-Contraseña:
+Para ejecutar solo la UI con Chrome visible o solo la API:
 
-```text
-secret_sauce
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_saucedemo.py --headed
+.\.venv\Scripts\python.exe -m pytest tests/test_posts.py
 ```
 
-## Estructura del proyecto
+## Evidencias de ejecución
 
-```text
-pre-entrega-automation-testing-walter-liendo/
-│
-├── tests/
-│   └── test_saucedemo.py
-│
-├── utils/
-│   └── helpers.py
-│
-├── reports/
-│   └── reporte.html
-│
-├── conftest.py
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
-
-## Instalación
-
-Clonar el repositorio:
-
-```bash
-git clone https://github.com/Walter185/pre-entrega-automation-testing-walter-liendo.git
-```
-
-Ingresar a la carpeta del proyecto:
-
-```bash
-cd pre-entrega-automation-testing-walter-liendo
-```
-
-Instalar las dependencias:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Ejecución de los tests
-
-Para ejecutar todos los tests:
-
-```bash
-python -m pytest -v
-```
-
-## Generación del reporte HTML
-
-Para ejecutar las pruebas y generar el reporte:
-
-```bash
-python -m pytest -v --html=reports/reporte.html
-```
-
-El reporte generado se guarda en:
-
-```text
-reports/reporte.html
-```
-
-## Pruebas implementadas
-
-### Login
-
-Se valida:
-
-- Ingreso con usuario y contraseña válidos.
-- Redirección a `/inventory.html`.
-- Visualización del título `Products`.
-
-### Catálogo
-
-Se valida:
-
-- Visualización del título del catálogo.
-- Existencia de productos.
-- Nombre del primer producto.
-- Precio del primer producto.
-- Menú visible.
-- Filtro de productos visible.
-
-### Carrito
-
-Se valida:
-
-- Agregado del primer producto.
-- Contador del carrito igual a `1`.
-- Navegación al carrito.
-- Presencia del producto agregado.
-
-## Resultado de ejecución
-
-Resultado actual:
-
-```text
-3 passed
-```
-
-Los tres casos de prueba se ejecutan correctamente.
+Abrí `reports/reporte.html` en el navegador. Cada fila muestra el caso, su resultado y su duración. Expandí una fila para ver el detalle y, si hubo un fallo con el navegador disponible, la captura adjunta. Las capturas también quedan en `reports/screenshots/` con fecha, hora y nombre del caso. Consultá `logs/suite.log` para ver los pasos de la UI y los métodos, URL y códigos de respuesta de la API. El reporte y el log se actualizan con cada ejecución.
 
 ## Autor
 
