@@ -1,0 +1,18 @@
+{
+  "valido": {"usuario": "standard_user", "clave": "secret_sauce"},
+  "invalidos": [
+    {
+      "caso": "clave-incorrecta",
+      "usuario": "standard_user",
+      "clave": "incorrecta",
+      "mensaje": "Epic sadface: Username and password do not match any user in this service"
+    },
+    {
+      "caso": "usuario-bloqueado",
+      "usuario": "locked_out_user",
+      "clave": "secret_sauce",
+      "mensaje": "Epic sadface: Sorry, this user has been locked out."
+    }
+  ],
+  "checkout": {"nombre": "Walter", "apellido": "Liendo", "codigo_postal": "11000"}
+}
