@@ -13,6 +13,7 @@ from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
 
 logger = logging.getLogger(__name__)
+DRIVER_KEY = pytest.StashKey()
 
 
 def pytest_addoption(parser):
@@ -23,10 +24,16 @@ def pytest_addoption(parser):
 def driver(request):
     options = Options()
     options.add_argument("--window-size=1440,900")
+    options.add_experimental_option("prefs", {
+        "credentials_enable_service": False,
+        "profile.password_manager_enabled": False,
+        "profile.password_manager_leak_detection": False,
+    })
     if not request.config.getoption("--headed"):
         options.add_argument("--headless")
     service = Service(os.environ.get("CHROMEDRIVER") or ChromeDriverManager().install())
     navegador = webdriver.Chrome(service=service, options=options)
+    request.node.stash[DRIVER_KEY] = navegador
     try:
         yield navegador
     finally:
@@ -40,7 +47,7 @@ def pytest_runtest_makereport(item, call):
         return reporte
 
     logger.error("Falló %s durante %s", item.nodeid, reporte.when)
-    navegador = item.funcargs.get("driver")
+    navegador = item.stash.get(DRIVER_KEY, None)
     if navegador is None:
         return reporte
 

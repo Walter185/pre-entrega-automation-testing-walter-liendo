@@ -58,7 +58,7 @@ class InventoryPage(Page):
 
     def agregar_primer_producto(self):
         logger.info("Agregar el primer producto al carrito")
-        self.productos()[0].find_element(By.TAG_NAME, "button").click()
+        self.click(By.CSS_SELECTOR, ".inventory_item button[data-test^='add-to-cart-']")
 
     def cantidad_carrito(self):
         return self.visible(By.CLASS_NAME, "shopping_cart_badge").text
@@ -73,7 +73,7 @@ class CartPage(Page):
 
     def quitar_producto(self):
         logger.info("Quitar producto del carrito")
-        self.click(By.CSS_SELECTOR, ".cart_item button")
+        self.click(By.CSS_SELECTOR, ".cart_item button[data-test^='remove-']")
         self.wait.until(EC.invisibility_of_element_located((By.CLASS_NAME, "cart_item")))
 
     def cantidad_productos(self):
